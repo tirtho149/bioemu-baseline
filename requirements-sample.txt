@@ -1,0 +1,5 @@
+# Sampling environment (.venv-sample), GPU, Python 3.11+. Linux only: bioemu
+# ships no macOS wheel, so this half always runs on Nova.
+# Kept apart from the scoring environment because bioemu-benchmarks pins
+# numpy<2 and mdtraj==1.9.9, which bioemu's jax/tensorflow stack will not take.
+bioemu==1.4.1

@@ -1,0 +1,8 @@
+.venv-sample/
+.venv-eval/
+samples/
+logs/
+results/eval/
+results/web/
+__pycache__/
+*.pyc

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143a5c">
+  <title>Benchmarking BioEmu-1: A Baseline for Protein Structural Ensemble Prediction</title>
+  <meta name="description" content="A reproducible baseline for BioEmu-1, the generative emulator of protein equilibrium ensembles: one sampling run, the authors' own benchmarks, every version recorded. AIChE Annual Meeting 2025, Boston.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Benchmarking BioEmu-1: A Baseline for Protein Structural Ensemble Prediction">
+  <meta property="og:description" content="Sample equilibrium ensembles, score them with the published benchmarks, record every version. Explore a sampled ensemble in the browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 24 C 12 6, 20 26, 26 8' fill='none' stroke='%232c5e8f' stroke-width='3' stroke-linecap='round'/><circle cx='6' cy='24' r='3' fill='%23c3561f'/><circle cx='26' cy='8' r='3' fill='%23e08c4a'/></svg>">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/page.css">
+  <link rel="stylesheet" href="static/css/extras.css">
+  <style>
+    :root {
+      --navy: #143a5c; --blue: #2c5e8f; --accent: #c3561f;
+      --grad: linear-gradient(100deg, #2c5e8f 0%, #4a86b8 40%, #e08c4a 75%, #c3561f 100%);
+      --tint: #f6f8fa;
+    }
+    .vb-hero { background: radial-gradient(820px 360px at 10% -10%, rgba(44,94,143,.18), transparent 70%), radial-gradient(700px 320px at 92% 0%, rgba(224,140,74,.18), transparent 70%), #fff; }
+    .wordmark { font-family: 'Google Sans', sans-serif; font-weight: 700; font-size: clamp(3rem, 10vw, 6rem); line-height: 1; letter-spacing: -.02em; margin: .4rem 0 .5rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .ens-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+    @media (max-width: 860px) { .ens-grid { grid-template-columns: 1fr; } }
+    #viewer { position: relative; width: 100%; height: 420px; border: 1px solid var(--line, #dde3e8); border-radius: 12px; background: #fff; overflow: hidden; }
+    .vrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+    .vrow input[type=range] { flex: 1 1 180px; accent-color: #2c5e8f; }
+    .seg button.on { background: var(--navy); color: #fff; }
+    #fr-label, #plot-note { font-size: .85rem; color: #5a6672; min-height: 1.3em; margin-top: .45rem; }
+    #meta { font-size: .85rem; color: #5a6672; margin-bottom: .7rem; }
+    #meta code { font-size: .8rem; word-break: break-all; }
+    .pend { color: #8a95a0; font-style: italic; }
+    table.res td, table.res th { text-align: right; white-space: nowrap; }
+    table.res td:first-child, table.res th:first-child { text-align: left; white-space: normal; }
+    .steps { counter-reset: st; display: grid; gap: .7rem; }
+    .step { display: grid; grid-template-columns: 2rem 1fr; gap: .8rem; align-items: start; }
+    .step::before { counter-increment: st; content: counter(st); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; font-size: .9rem; }
+    .step code { background: #eef3f7; border-radius: 6px; padding: .1rem .35rem; }
+    .note { background: #fff7ed; border-left: 3px solid #e08c4a; padding: .7rem .9rem; border-radius: 0 8px 8px 0; font-size: .92rem; color: #4a3a2a; }
+  </style>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script defer src="static/js/3Dmol-min.js"></script>
+  <script defer src="static/js/ensemble.js"></script>
+</head>
+<body>
+
+<nav class="vb-nav" aria-label="Sections">
+  <div class="inner">
+    <a class="brand" href="#top">BioEmu-1 baseline</a>
+    <div class="links">
+      <a href="#explore">Explore</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#how">How it works</a>
+      <a href="#results">Baseline</a>
+      <a href="#repro">Reproduce</a>
+      <a href="#BibTeX">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero vb-hero" id="top">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <div class="badge-row"><span class="pill">AIChE Annual Meeting 2025 &middot; Boston &middot; Poster 389bm</span></div>
+      <div class="wordmark">BioEmu-1</div>
+      <h1 class="title is-1 publication-title">Benchmarking <span class="grad-text">BioEmu-1</span>: establishing a baseline for protein structural ensemble prediction</h1>
+      <p class="tagline">One protein sequence in, a whole population of structures out. We measure how close that population comes to the molecular dynamics it is meant to replace, and what it costs to find out.</p>
+
+      <div class="publication-authors">
+        <div class="author-list">
+          <span class="author-block">Ushashi Bhattacharjee<sup>1</sup></span>
+          <span class="author-block">Tirtho Roy<sup>1</sup></span>
+          <span class="author-block">Koushik Howlader<sup>1</sup></span>
+          <span class="author-block">Sayantan Chakraborty<sup>2</sup></span>
+          <span class="author-block">Tanusree Bhattacharjee<sup>1</sup></span>
+        </div>
+      </div>
+      <div class="affils"><sup>1</sup>Iowa State University &nbsp;&middot;&nbsp; <sup>2</sup>University of Dhaka</div>
+
+      <div class="publication-links">
+        <span class="link-block"><a href="https://aiche.confex.com/aiche/2025/prelim.cgi/Paper/718780" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-file-lines"></i></span><span>Abstract</span></a></span>
+        <span class="link-block"><a href="#repro" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-terminal"></i></span><span>Reproduce</span></a></span>
+        <span class="link-block"><a href="https://github.com/microsoft/bioemu" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fab fa-github"></i></span><span>BioEmu</span></a></span>
+        <span class="link-block"><a href="https://www.science.org/doi/10.1126/science.adv9817" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-book"></i></span><span>Model paper</span></a></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive example -->
+<section class="section" id="explore">
+  <div class="container">
+    <div class="sec-head"><span class="sec-kicker">Try it</span><h2 class="title is-3">What the model actually gives you</h2></div>
+    <p class="prose" style="max-width:860px;margin:0 auto 1.2rem">A structure predictor returns one answer. An emulator returns a crowd. Below is a real ensemble this harness sampled: every dot is one structure the model produced, placed by shape. Click a dot, drag the slider, or press Play to see the protein move through its own population.</p>
+
+    <div class="chart-card" id="ens" data-case="chignolin">
+      <p id="meta">Loading the sampled ensemble&hellip;</p>
+      <div class="ens-grid">
+        <div>
+          <div id="viewer"></div>
+          <div class="vrow">
+            <button class="button is-small is-rounded is-dark" id="btn-play"><span class="icon"><i class="fas fa-play"></i></span><span>Play</span></button>
+            <input type="range" id="fr-slider" min="0" max="0" value="0" aria-label="Structure index">
+            <button class="button is-small is-rounded" id="btn-overlay">Dim</button>
+          </div>
+          <p id="fr-label">&nbsp;</p>
+          <div class="ctl" style="margin-top:.4rem">
+            <div class="seg" role="group" aria-label="Colour by">
+              <button type="button" data-colour="rmsd" class="on">colour by RMSD</button>
+              <button type="button" data-colour="rg">colour by R<sub>g</sub></button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="ctl">
+            <div class="seg" role="group" aria-label="Panel">
+              <button type="button" data-view="scatter" class="on">every sample</button>
+              <button type="button" data-view="fes">free energy</button>
+              <button type="button" data-view="rg">R<sub>g</sub> spread</button>
+            </div>
+          </div>
+          <div id="plot" style="margin-top:.5rem"></div>
+          <p id="plot-note">Hover a point for its numbers; click to load that structure.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="note" style="max-width:860px;margin:1rem auto 0">
+      The two axes are the first two principal components of the C&alpha;&ndash;C&alpha; distance matrix: a shape coordinate that needs no reference structure, so the same view works for any sequence. The free-energy panel converts how often the model visits each region into kcal/mol at 298&nbsp;K &mdash; dark means populated, light means rarely visited.
+    </div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section is-tint" id="abstract">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Poster</span><h2 class="title is-3">Abstract</h2></div>
+    <div class="prose has-text-justified">
+      <p>Molecular dynamics describes how a protein moves between its accessible shapes, but the simulations that resolve those shapes cost thousands of GPU hours per protein. BioEmu-1 is a generative model that emulates the equilibrium distribution directly from sequence, in minutes rather than months. A speed-up of that size is only useful if the distribution it returns is the right one.</p>
+      <p>We establish a baseline for that question. We sample ensembles with the released model, score them with the evaluation suite published alongside it, and record the full cost and software state of every run. The baseline covers how well the predicted free-energy surfaces match reference molecular dynamics, how much of the simulated distribution the samples cover, and how accurately folding free energies &Delta;G and &Delta;&Delta;G are recovered. Because benchmark numbers in this area move with library versions as much as with model versions, the harness pins its dependencies and writes the resolved versions next to the results.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section" id="how">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Method</span><h2 class="title is-3">Four stages, nothing reimplemented</h2></div>
+    <div class="prose" style="max-width:860px;margin:0 auto 1.2rem"><p>A baseline is only worth something if it is the authors' own code run honestly. We add the scaffolding around it: a work list, a resumable sampler, a scorer that survives one benchmark failing, and a report that keeps every number the evaluators produced.</p></div>
+    <div class="steps" style="max-width:860px;margin:0 auto">
+      <div class="step"><div><b>Work list.</b> <code>specs.py</code> reads each benchmark's own metadata and writes one row per protein: sequence, name, how many samples the benchmark recommends. Proteins shared between benchmarks are sampled once, at the larger sample count.</div></div>
+      <div class="step"><div><b>Sampling.</b> <code>sample.py</code> runs BioEmu on each sequence, sharded across a Slurm array. A protein that already has both <code>samples.xtc</code> and <code>topology.pdb</code> is skipped, so a preempted task resumes instead of double-counting, and per-protein wall time is logged as the cost side of the baseline.</div></div>
+      <div class="step"><div><b>Scoring.</b> <code>evaluate.py</code> filters physically broken samples, then runs the published evaluators. A benchmark that fails is recorded as an error rather than taking the run down with it.</div></div>
+      <div class="step"><div><b>Reporting.</b> <code>report.py</code> lifts the headline metrics into one table and keeps everything else in <code>all_metrics.csv</code>, so a metric we did not promote is still there to check.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="section is-tint" id="results">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Baseline</span><h2 class="title is-3">What we measure</h2></div>
+    <div class="table-container" style="max-width:900px;margin:0 auto">
+      <table class="table is-fullwidth res">
+        <thead><tr><th>Benchmark</th><th>Metric</th><th>This run</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3">MD emulation<br><span class="ch-sub">match to reference molecular dynamics</span></td><td>free-energy MAE (kcal/mol)</td><td class="pend">pending run</td></tr>
+          <tr><td>free-energy RMSE (kcal/mol)</td><td class="pend">pending run</td></tr>
+          <tr><td>coverage of the MD distribution</td><td class="pend">pending run</td></tr>
+          <tr><td rowspan="4">Folding free energies<br><span class="ch-sub">thermodynamic stability</span></td><td>&Delta;G MAE (kcal/mol)</td><td class="pend">pending run</td></tr>
+          <tr><td>&Delta;&Delta;G MAE (kcal/mol)</td><td class="pend">pending run</td></tr>
+          <tr><td>&Delta;G Pearson r</td><td class="pend">pending run</td></tr>
+          <tr><td>&Delta;&Delta;G Pearson r</td><td class="pend">pending run</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ch-sub" style="text-align:center;margin-top:.8rem">This table is filled from <code>results/baseline_table.csv</code> when the sampling array and scoring job finish. Nothing is printed here before the run produces it.</p>
+  </div>
+</section>
+
+<!-- Reproduce -->
+<section class="section" id="repro">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Reproduce</span><h2 class="title is-3">Run it yourself</h2></div>
+    <div class="prose" style="max-width:860px;margin:0 auto">
+      <p>BioEmu ships Linux wheels only, so sampling needs a Linux GPU machine. Scoring and the figure on this page run anywhere.</p>
+      <pre><code>git clone &lt;repo&gt; &amp;&amp; cd bioemu-baseline
+./reproduce.sh setup       # two virtualenvs, resolved versions frozen to results/
+./reproduce.sh smoke       # chignolin in minutes: proves the stack works
+./reproduce.sh specs       # the work list
+sbatch --array=0-15 hpc/sample.sbatch
+sbatch hpc/eval.sbatch</code></pre>
+      <p>Two environments on purpose: the benchmark suite pins <code>numpy&lt;2</code> and <code>mdtraj==1.9.9</code>, which the model's jax and tensorflow stack will not accept. Keeping them apart is also what keeps the numbers comparable &mdash; a later <code>mdtraj</code> changes the computed metrics even when the model and the samples are identical.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section is-tint" id="BibTeX">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Cite</span><h2 class="title is-3">BibTeX</h2></div>
+    <pre style="max-width:860px;margin:0 auto"><code>@inproceedings{bhattacharjee2025bioemu,
+  title     = {Benchmarking BioEmu-1: Establishing a Baseline for Protein
+               Structural Ensemble Prediction},
+  author    = {Bhattacharjee, Ushashi and Roy, Tirtho and Howlader, Koushik and
+               Chakraborty, Sayantan and Bhattacharjee, Tanusree},
+  booktitle = {AIChE Annual Meeting},
+  address   = {Boston, MA},
+  year      = {2025},
+  note      = {Poster 389bm}
+}</code></pre>
+    <p class="ch-sub" style="text-align:center;margin-top:1rem">The model and its benchmarks are by Lewis et&nbsp;al., <i>Science</i> 2025. This page reports an independent run of that released code.</p>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="content has-text-centered">
+    <p class="ch-sub">Iowa State University &middot; built with the released <a href="https://github.com/microsoft/bioemu" target="_blank" rel="noopener">BioEmu</a> and <a href="https://github.com/microsoft/bioemu-benchmarks" target="_blank" rel="noopener">bioemu-benchmarks</a>. Structures drawn with <a href="https://3dmol.csb.pitt.edu/" target="_blank" rel="noopener">3Dmol.js</a>.</p>
+  </div>
+</footer>
+
+<script defer src="static/js/ui.js"></script>
+</body>
+</html>
